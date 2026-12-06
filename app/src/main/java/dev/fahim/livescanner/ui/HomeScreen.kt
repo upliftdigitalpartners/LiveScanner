@@ -44,6 +44,7 @@ import dev.fahim.livescanner.data.LatLng
 import dev.fahim.livescanner.data.distanceNmFrom
 import dev.fahim.livescanner.ui.theme.B612Mono
 import dev.fahim.livescanner.ui.theme.FdDim
+import dev.fahim.livescanner.ui.theme.FdFont
 import dev.fahim.livescanner.ui.theme.FdTracking
 import dev.fahim.livescanner.ui.theme.FdType
 import dev.fahim.livescanner.ui.theme.FlightDeck
@@ -237,9 +238,9 @@ private fun Header(clock: kotlinx.coroutines.flow.StateFlow<Long>) {
     ) {
         Text(
             "LIVE SCANNER",
-            fontFamily = B612Mono,
+            fontFamily = FdFont.ui,
             fontSize = FdType.wordmark,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = FdTracking.wordmark,
             color = p.textHi,
         )
@@ -371,7 +372,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
                 if (query.isEmpty()) {
                     Text(
                         "SEARCH IDENT / CITY / FREQ…",
-                        fontFamily = B612Mono,
+                        fontFamily = FdFont.ui,
                         fontSize = FdType.control,
                         letterSpacing = FdTracking.control,
                         color = p.textGhost,

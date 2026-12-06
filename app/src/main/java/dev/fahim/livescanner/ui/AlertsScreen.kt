@@ -169,6 +169,7 @@ private fun NewRuleWell(
     modifier: Modifier = Modifier,
 ) {
     val p = FlightDeck
+    val cardRadius = FdDim.radiusCard
     val focus = LocalFocusManager.current
     var draft by rememberSaveable { mutableStateOf("") }
 
@@ -188,7 +189,7 @@ private fun NewRuleWell(
                 // No dashed-border modifier exists; stroke the outline ourselves, inset by half the
                 // line width so neither edge is clipped by the layout bounds.
                 val line = 1.dp.toPx()
-                val radius = FdDim.radiusCard.toPx()
+                val radius = cardRadius.toPx()
                 drawRoundRect(
                     color = p.strokeInput,
                     topLeft = Offset(line / 2f, line / 2f),

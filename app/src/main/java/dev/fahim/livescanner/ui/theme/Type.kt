@@ -1,8 +1,11 @@
 package dev.fahim.livescanner.ui.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.fahim.livescanner.R
@@ -12,6 +15,28 @@ val B612Mono = FontFamily(
     Font(R.font.b612_mono_regular, FontWeight.Normal),
     Font(R.font.b612_mono_bold, FontWeight.Bold),
 )
+
+/**
+ * Manrope — the light theme's voice for headings, labels and prose. Bundled as four static weights
+ * cut from the variable font, so every API level renders the same glyphs. OFL; see
+ * licenses/Manrope-OFL.txt. B612 Mono stays on everything that is data.
+ */
+val Manrope = FontFamily(
+    Font(R.font.manrope_medium, FontWeight.Medium),
+    Font(R.font.manrope_semibold, FontWeight.SemiBold),
+    Font(R.font.manrope_bold, FontWeight.Bold),
+    Font(R.font.manrope_extrabold, FontWeight.ExtraBold),
+)
+
+/**
+ * Which family a piece of text uses. `ui` is words — titles, labels, keys, prose — and follows the
+ * theme. Data (idents, frequencies, flight levels, tiles, radar tags) is always B612 Mono, written
+ * out at the call site.
+ */
+object FdFont {
+    val ui: FontFamily
+        @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.uiFont
+}
 
 /**
  * Type scale. The spec's px values come from a browser prototype and are relative, not dp —
@@ -47,8 +72,13 @@ object FdDim {
     val rowPadding = 13.dp      // 10px
     val controlPaddingV = 11.dp // 7-10px
 
-    val radiusChip = 5.dp       // 4px
-    val radiusControl = 6.dp    // 5px
-    val radiusRow = 8.dp        // 6px
-    val radiusCard = 10.dp      // 8px
+    // Radii follow the theme: square avionics on dark and night, rounded glass on light.
+    val radiusChip: Dp
+        @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.radiusChip
+    val radiusControl: Dp
+        @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.radiusControl
+    val radiusRow: Dp
+        @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.radiusRow
+    val radiusCard: Dp
+        @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.radiusCard
 }

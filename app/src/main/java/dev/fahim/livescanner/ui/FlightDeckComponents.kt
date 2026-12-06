@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.fahim.livescanner.ui.theme.B612Mono
 import dev.fahim.livescanner.ui.theme.FdDim
+import dev.fahim.livescanner.ui.theme.FdFont
 import dev.fahim.livescanner.ui.theme.FdTracking
 import dev.fahim.livescanner.ui.theme.FdType
 import dev.fahim.livescanner.ui.theme.FlightDeck
@@ -51,7 +52,8 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color? = nu
     Text(
         text.uppercase(),
         modifier = modifier,
-        fontFamily = B612Mono,
+        fontFamily = FdFont.ui,
+        fontWeight = FontWeight.SemiBold,
         fontSize = FdType.sectionLabel,
         letterSpacing = FdTracking.section,
         color = color ?: FlightDeck.textFaint,
@@ -72,7 +74,7 @@ fun PanelText(
     Text(
         text,
         modifier = modifier,
-        fontFamily = B612Mono,
+        fontFamily = FdFont.ui,
         fontSize = size,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         letterSpacing = tracking,
@@ -128,9 +130,9 @@ fun ScreenHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 title.uppercase(),
-                fontFamily = B612Mono,
+                fontFamily = FdFont.ui,
                 fontSize = FdType.screenTitle,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 letterSpacing = FdTracking.title,
                 color = FlightDeck.textHi,
             )
@@ -186,9 +188,9 @@ fun FdKey(
     ) {
         Text(
             label.uppercase(),
-            fontFamily = B612Mono,
+            fontFamily = FdFont.ui,
             fontSize = FdType.control,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
             letterSpacing = FdTracking.control,
             color = when {
                 !enabled -> p.textGhost
@@ -219,7 +221,8 @@ fun FdChip(
     ) {
         Text(
             label.uppercase(),
-            fontFamily = B612Mono,
+            fontFamily = FdFont.ui,
+            fontWeight = FontWeight.SemiBold,
             fontSize = FdType.control,
             letterSpacing = FdTracking.control,
             color = fg,
@@ -464,7 +467,8 @@ fun AlertBanner(
             modifier = Modifier
                 .clickable(onClick = onDismiss)
                 .padding(start = 8.dp),
-            fontFamily = B612Mono,
+            fontFamily = FdFont.ui,
+            fontWeight = FontWeight.Bold,
             fontSize = FdType.control,
             letterSpacing = FdTracking.control,
             color = p.red,

@@ -2,7 +2,10 @@ package dev.fahim.livescanner.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import dev.fahim.livescanner.ui.theme.AvionicsForm
 import dev.fahim.livescanner.ui.theme.DayPalette
+import dev.fahim.livescanner.ui.theme.GlassForm
+import dev.fahim.livescanner.ui.theme.formFor
 import dev.fahim.livescanner.ui.theme.LightPalette
 import dev.fahim.livescanner.ui.theme.NightPalette
 import dev.fahim.livescanner.ui.theme.ThemeMode
@@ -60,5 +63,14 @@ class ThemeTest {
     fun `a fade starts on one palette and ends exactly on the other`() {
         assertSame(DayPalette, lerpPalette(DayPalette, LightPalette, 0f))
         assertSame(LightPalette, lerpPalette(DayPalette, LightPalette, 1f))
+    }
+
+    @Test
+    fun `only the light panel is rounded, and its keys are pills`() {
+        assertSame(GlassForm, formFor(ThemeMode.LIGHT))
+        assertSame(AvionicsForm, formFor(ThemeMode.DARK))
+        assertSame(AvionicsForm, formFor(ThemeMode.NIGHT))
+        assertTrue(GlassForm.radiusCard > AvionicsForm.radiusCard)
+        assertTrue(GlassForm.radiusControl.value >= 50f)
     }
 }

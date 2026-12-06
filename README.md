@@ -29,7 +29,11 @@ the tower while you drive past the airport, or tune the local PD on a road trip.
 
 The UI is styled as avionics: near-black panels, [B612 Mono](https://en.wikipedia.org/wiki/B612_(typeface))
 (the ESA cockpit typeface, bundled as TTFs — never fetched at runtime), and a fixed token palette
-in `ui/theme/Color.kt`. Five screens sit on one horizontal filmstrip:
+in `ui/theme/Color.kt`. The audio panel's theme key steps between three treatments: DARK (the
+avionics panel), LIGHT (a white panel with rounded cards and pill keys, and
+[Manrope](https://github.com/googlefonts/manrope) for words — bundled, OFL, see
+`licenses/Manrope-OFL.txt`) and NIGHT (red/amber for dark adaptation). Data — idents, frequencies,
+split-flap tiles, radar tags — is B612 Mono in every theme. Five screens sit on one horizontal filmstrip:
 
 | Screen | What it is |
 | --- | --- |
