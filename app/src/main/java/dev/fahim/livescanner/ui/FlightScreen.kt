@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -203,24 +204,25 @@ private fun IdentityCard(flight: FlightUiState) {
 
     PanelCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                PanelText(
-                    flight.callsign.orEmpty(),
-                    color = p.textHi,
-                    bold = true,
-                    size = FdType.frequency,
-                    tracking = FdTracking.ident,
-                    maxLines = 1,
-                )
-                PanelText(
-                    listOfNotNull(flight.airline, flight.aircraftType, flight.aircraft?.registration)
-                        .joinToString(" · ")
-                        .ifBlank { "NO ADS-B CONTACT" },
-                    modifier = Modifier.padding(top = 4.dp),
-                    color = p.textFaint,
-                    size = FdType.control,
-                    maxLines = 2,
-                )
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val width = maxWidth
+                Column {
+                    // The callsign is the board's headline, so it rolls in on split-flap tiles.
+                    SplitFlapText(
+                        flight.callsign.orEmpty().padEnd(CALLSIGN_TILES).take(CALLSIGN_TILES),
+                        color = p.textHi,
+                        cellWidth = flapCellWidth(width, CALLSIGN_TILES, 34.dp),
+                    )
+                    PanelText(
+                        listOfNotNull(flight.airline, flight.aircraftType, flight.aircraft?.registration)
+                            .joinToString(" · ")
+                            .ifBlank { "NO ADS-B CONTACT" },
+                        modifier = Modifier.padding(top = 4.dp),
+                        color = p.textFaint,
+                        size = FdType.control,
+                        maxLines = 2,
+                    )
+                }
             }
             StatusDot(live = !stale)
             Spacer(Modifier.width(10.dp))
@@ -465,3 +467,6 @@ private fun ChatterCard(
         }
     }
 }
+
+/** Callsigns run to seven characters (AAL1842, N512CT); one spare tile keeps them off the edge. */
+private const val CALLSIGN_TILES = 8

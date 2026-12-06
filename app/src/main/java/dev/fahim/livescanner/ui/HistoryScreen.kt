@@ -83,10 +83,6 @@ private val WAVE_BAR_HEIGHT = 18.dp
 /** Collapsed cards show the waveform at just over half height, so the list reads as one texture. */
 private const val WAVE_COLLAPSED_SCALE = 0.55f
 
-/** Callsign on an emergency card: warm red, distinct from the palette's alarm red. */
-private val EMERGENCY_CALLSIGN = Color(0xFFFF6B60)
-private val TRANSCRIPT_TEXT = Color(0xFFE8D9F2)
-private val PARAPHRASE_RULE = Color(0xFF2A1A3D)
 
 private const val CLIP_CONFIRM_MS = 2_000L
 
@@ -314,7 +310,7 @@ private fun TransmissionCard(
                             .weight(1f)
                             .padding(start = 10.dp),
                         color = if (entry.priority == Priority.EMERGENCY) {
-                            EMERGENCY_CALLSIGN
+                            p.emergencyCallsign
                         } else {
                             p.textHi
                         },
@@ -341,7 +337,7 @@ private fun TransmissionCard(
                     if (entry.words.isEmpty()) {
                         PanelText(
                             entry.raw.uppercase(),
-                            color = TRANSCRIPT_TEXT,
+                            color = p.transcript,
                             size = FdType.control,
                         )
                     } else {
@@ -354,7 +350,7 @@ private fun TransmissionCard(
                                 Modifier
                                     .width(3.dp)
                                     .fillMaxHeight()
-                                    .background(PARAPHRASE_RULE),
+                                    .background(p.paraphraseRule),
                             )
                             PanelText(
                                 plain.uppercase(),
@@ -539,7 +535,7 @@ private fun TranscriptWordChip(
         fontFamily = B612Mono,
         fontSize = FdType.control,
         letterSpacing = FdTracking.control,
-        color = if (active) p.amber else TRANSCRIPT_TEXT,
+        color = if (active) p.amber else p.transcript,
         maxLines = 1,
     )
 }

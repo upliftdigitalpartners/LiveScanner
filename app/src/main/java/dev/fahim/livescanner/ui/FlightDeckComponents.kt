@@ -439,7 +439,7 @@ fun AlertBanner(
             .offset(y = (-14).dp * (1f - drop))
             .alpha(drop)
             .clip(RoundedCornerShape(FdDim.radiusCard))
-            .background(Color(0xF51E0707))
+            .background(p.alertBg)
             .border(1.dp, p.redBorder, RoundedCornerShape(FdDim.radiusCard))
             .clickable(onClick = onDismiss)
             .padding(FdDim.cardPaddingTight),

@@ -33,6 +33,7 @@ import dev.fahim.livescanner.playback.EqPreset
 import dev.fahim.livescanner.ui.theme.FdDim
 import dev.fahim.livescanner.ui.theme.FdType
 import dev.fahim.livescanner.ui.theme.FlightDeck
+import dev.fahim.livescanner.ui.theme.ThemeMode
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -50,7 +51,6 @@ private const val BREATH_RATE = 2.4f
 private val SCOPE_HEIGHT = 68.dp
 
 /** Bars sitting below the squelch threshold — dark green, still legible as "there but gated". */
-private val GATE_FLOOR = Color(0xFF1A2B1F)
 
 /**
  * Fixed per-bar weight in 0..1. Hashed off the index rather than randomised so the spectrum keeps
@@ -71,7 +71,7 @@ private val BAR_SEEDS = FloatArray(SCOPE_BARS) { index ->
 fun AudioScreen(vm: MainViewModel, onBack: () -> Unit) {
     val audio by vm.audio.collectAsStateWithLifecycle()
     val playback by vm.playback.collectAsStateWithLifecycle()
-    val night by vm.night.collectAsStateWithLifecycle()
+    val theme by vm.theme.collectAsStateWithLifecycle()
     // Metering is collected here rather than in the panel state — it moves at 20 Hz, and only the
     // scope below cares. Everything else on this screen changes when you touch a control.
     val level by vm.signalLevel.collectAsStateWithLifecycle()
@@ -90,9 +90,13 @@ fun AudioScreen(vm: MainViewModel, onBack: () -> Unit) {
             onBack = onBack,
         ) {
             FdChip(
-                label = if (night) "NIGHT" else "DAY",
-                accent = if (night) FdAccent.RED else FdAccent.NEUTRAL,
-                onClick = vm::toggleNight,
+                label = theme.name,
+                accent = when (theme) {
+                    ThemeMode.NIGHT -> FdAccent.RED
+                    ThemeMode.LIGHT -> FdAccent.CYAN
+                    ThemeMode.DARK -> FdAccent.NEUTRAL
+                },
+                onClick = vm::cycleTheme,
             )
         }
 
@@ -218,7 +222,7 @@ private fun SquelchScope(level: Float, squelch: Int, gateOpen: Boolean, playing:
                 }
                 val top = size.height * (1f - fraction)
                 drawRect(
-                    color = if (fraction >= threshold) live else GATE_FLOOR,
+                    color = if (fraction >= threshold) live else p.meterFloor,
                     topLeft = Offset(i * (barWidth + gap), top),
                     size = Size(barWidth, size.height - top),
                 )

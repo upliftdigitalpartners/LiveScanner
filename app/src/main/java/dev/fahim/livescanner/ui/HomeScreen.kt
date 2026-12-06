@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -270,7 +271,7 @@ private fun RadioStack(
             .fillMaxWidth()
             .padding(horizontal = FdDim.gutter)
             .clip(RoundedCornerShape(FdDim.radiusCard))
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B1219), Color(0xFF080E14))))
+            .background(Brush.verticalGradient(listOf(p.cardTop, p.cardBottom)))
             .border(1.dp, p.stroke, RoundedCornerShape(FdDim.radiusCard))
             .padding(FdDim.cardPaddingTight),
     ) {
@@ -292,29 +293,22 @@ private fun RadioStack(
             )
         }
 
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                feed?.let { "${it.displayCode} ${facilityWord(it.name)}" } ?: "— — —",
-                modifier = Modifier.weight(1f),
-                fontFamily = B612Mono,
-                fontSize = FdType.ident,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = FdTracking.ident,
-                color = p.amber,
-                maxLines = 1,
-            )
-            feed?.frequency?.let { freq ->
-                Text(
-                    freq,
-                    fontFamily = B612Mono,
-                    fontSize = FdType.frequency,
-                    fontWeight = FontWeight.Bold,
-                    color = p.amber,
-                    maxLines = 1,
-                )
+        Spacer(Modifier.height(10.dp))
+        // Ident and frequency sit on split-flap tiles, so changing feed rolls the board over.
+        // Both strings are padded to a fixed length: a board has a fixed number of tiles, and a
+        // row that grew or shrank would rebuild its tiles instead of flipping them.
+        val ident = (feed?.let { "${it.displayCode} ${facilityWord(it.name)}" } ?: "")
+            .padEnd(IDENT_TILES).take(IDENT_TILES)
+        val freq = (feed?.frequency ?: "").padStart(FREQ_TILES).takeLast(FREQ_TILES)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cell = flapCellWidth(maxWidth - FLAP_SPLIT, IDENT_TILES + FREQ_TILES, FLAP_MAX)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SplitFlapText(ident, color = p.amber, cellWidth = cell)
+                Spacer(Modifier.weight(1f))
+                SplitFlapText(freq, color = p.amber, cellWidth = cell)
             }
         }
+        Spacer(Modifier.height(6.dp))
 
         PanelText(
             buildString {
@@ -521,6 +515,12 @@ private fun EmptyState(tab: FeedTab, searching: Boolean) {
 }
 
 /** "Boston Logan Tower" → "TWR", so the ident line reads like a radio panel. */
+/** Tile counts for the radio stack's board: "KCLT TWR" and "118.100" both fit exactly. */
+private const val IDENT_TILES = 8
+private const val FREQ_TILES = 7
+private val FLAP_MAX = 26.dp
+private val FLAP_SPLIT = 14.dp
+
 private fun facilityWord(name: String): String {
     val upper = name.uppercase()
     return when {

@@ -79,7 +79,7 @@ fun SideProfile(
                 ProfileTarget(
                     distanceFraction = (groundNm / range).toFloat(),
                     altitudeFt = ac.altitudeFt,
-                    color = if (ac.category == "A7") p.amber else altitudeRamp(ac.altitudeFt),
+                    color = if (ac.category == "A7") p.amber else altitudeRamp(ac.altitudeFt, light = p.light),
                     selected = ac.hex == selectedHex,
                 )
             }
@@ -181,7 +181,7 @@ fun SideProfile(
                 // White ring, matching how the scope marks the same selection.
                 if (target.selected) {
                     drawCircle(
-                        color = Color.White,
+                        color = p.textHi,
                         radius = half * 1.9f,
                         center = Offset(x, y),
                         style = Stroke(width = 1.5.dp.toPx()),

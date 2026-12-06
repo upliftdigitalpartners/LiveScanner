@@ -70,9 +70,11 @@ import dev.fahim.livescanner.ui.theme.FdDim
 import dev.fahim.livescanner.ui.theme.FdTracking
 import dev.fahim.livescanner.ui.theme.FdType
 import dev.fahim.livescanner.ui.theme.FlightDeck
+import dev.fahim.livescanner.ui.theme.FlightDeckPalette
 import dev.fahim.livescanner.ui.theme.altitudeRamp
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -146,7 +148,8 @@ fun RadarScreen(vm: MainViewModel, onBack: (() -> Unit)?) {
             val weather = rememberWeatherTiles(origin, radar.rangeNm, radar.weatherOn)
             // The pass covers the scope only. Running it over the whole screen would put
             // scanlines through the readouts and soften text that has to be read at a glance.
-            val crt = scopeCrtEffect(enabled = radar.crtOn, night = p.night)
+            // A white panel has no phosphor to bloom, so the light theme never runs it.
+            val crt = scopeCrtEffect(enabled = radar.crtOn && !p.light, night = p.night)
             val targetIcons = rememberTargetIcons()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.matchParentSize().then(crt)) {
@@ -362,11 +365,15 @@ private fun Scope(
     }
     val trkLabel = remember(tagStyle) { measurer.measure("TRK", tagStyle) }
 
+    // The beam's afterglow. A sweep gradient runs clockwise from 3 o'clock, and the beam turns
+    // clockwise too, so the glow has to sit *behind* the leading edge: clear for most of the turn,
+    // then rising to full brightness right at the end of the gradient, where the beam is.
     val sweepBrush = remember(p.green) {
         Brush.sweepGradient(
-            0f to p.green.copy(alpha = 0.28f),
-            (80f / 360f) to Color.Transparent,
-            1f to Color.Transparent,
+            0f to Color.Transparent,
+            ((360f - SWEEP_TRAIL_DEG) / 360f) to Color.Transparent,
+            0.97f to p.green.copy(alpha = 0.16f),
+            1f to p.green.copy(alpha = 0.30f),
         )
     }
     val diamond = remember { Path() }
@@ -376,6 +383,12 @@ private fun Scope(
     // Smoothed screen offsets per contact. Dead reckoning is continuous, but a new fix corrects the
     // estimate in one step; easing onto it turns that correction into a settle rather than a jump.
     val smoothed = remember { HashMap<String, NorthEast>() }
+    // Track per contact, eased the same way: ADS-B reports heading in steps, and a silhouette that
+    // snapped round on every fix looked like it was being dragged rather than flown.
+    val smoothedTrack = remember { HashMap<String, Double>() }
+    // Frame time of the previous draw, so the easing above runs on seconds, not frames: at a fixed
+    // per-frame factor a 120 Hz panel settled twice as fast as a 60 Hz one.
+    val lastDraw = remember { LongArray(1) }
 
     Canvas(
         Modifier
@@ -529,9 +542,25 @@ private fun Scope(
         }
 
         // Sweep: a conic wedge, one rotation per 4 s, frozen when the audio is paused.
+        // sweepDeg is the beam's compass bearing. The gradient's own zero is east, hence the -90.
         val sweepDeg = if (playing) ((seconds / SWEEP_PERIOD_SEC) * 360.0 % 360.0).toFloat() else 0f
-        rotate(degrees = sweepDeg, pivot = Offset(cx, cy)) {
-            drawCircle(brush = sweepBrush, radius = scopeR, center = Offset(cx, cy))
+        if (playing) {
+            rotate(degrees = sweepDeg - 90f, pivot = Offset(cx, cy)) {
+                drawCircle(brush = sweepBrush, radius = scopeR, center = Offset(cx, cy))
+            }
+            // The beam itself: a hairline at the leading edge, brightest at the antenna.
+            val beam = Math.toRadians(sweepDeg.toDouble())
+            drawLine(
+                brush = Brush.linearGradient(
+                    0f to p.green.copy(alpha = 0.75f),
+                    1f to p.green.copy(alpha = 0.10f),
+                    start = Offset(cx, cy),
+                    end = Offset(cx + (sin(beam) * scopeR).toFloat(), cy - (cos(beam) * scopeR).toFloat()),
+                ),
+                start = Offset(cx, cy),
+                end = Offset(cx + (sin(beam) * scopeR).toFloat(), cy - (cos(beam) * scopeR).toFloat()),
+                strokeWidth = 1.5.dp.toPx(),
+            )
         }
 
         // Ownship: a square outline at the field, which is not the scope centre once panned.
@@ -548,6 +577,10 @@ private fun Scope(
         )
 
         // Resolve every contact once, easing onto the dead-reckoned estimate.
+        val dt = if (lastDraw[0] == 0L) 1.0 else ((nowNanos - lastDraw[0]) / 1e9).coerceIn(0.0, 1.0)
+        lastDraw[0] = nowNanos
+        val posK = 1.0 - exp(-dt / POSITION_SETTLE_SEC)
+        val trackK = 1.0 - exp(-dt / TRACK_SETTLE_SEC)
         val visible = ArrayList<Pair<Aircraft, Offset>>(radar.aircraft.size)
         for (ac in radar.aircraft) {
             val target = deadReckon(origin, ac, nowNanos) ?: continue
@@ -556,21 +589,31 @@ private fun Scope(
                 target
             } else {
                 NorthEast(
-                    previous.north + (target.north - previous.north) * SMOOTHING,
-                    previous.east + (target.east - previous.east) * SMOOTHING,
+                    previous.north + (target.north - previous.north) * posK,
+                    previous.east + (target.east - previous.east) * posK,
                 )
             }
             smoothed[ac.hex] = eased
+            val lastTrack = smoothedTrack[ac.hex]
+            smoothedTrack[ac.hex] = if (lastTrack == null) {
+                ac.trackDeg
+            } else {
+                // Shortest way round, so 350° → 10° turns 20° right, not 340° left.
+                val turn = ((ac.trackDeg - lastTrack + 540.0) % 360.0) - 180.0
+                (lastTrack + turn * trackK + 360.0) % 360.0
+            }
             if (hypot(eased.north, eased.east) > rangeNm) continue
             visible.add(ac to projectNorthEast(eased, rotation, cx, cy, scopeR, rangeNm))
         }
-        smoothed.keys.retainAll(radar.aircraft.mapTo(HashSet()) { it.hex })
+        val live = radar.aircraft.mapTo(HashSet()) { it.hex }
+        smoothed.keys.retainAll(live)
+        smoothedTrack.keys.retainAll(live)
 
         // Fading position trails, oldest faintest.
         for ((ac, _) in visible) {
             val trail = radar.trails[ac.hex] ?: continue
             if (trail.size < 2) continue
-            val tint = targetColor(ac)
+            val tint = targetColor(ac, p)
             for (i in 1 until trail.size) {
                 val a = projectLatLng(origin, trail[i - 1], rotation, cx, cy, scopeR, rangeNm)
                 val b = projectLatLng(origin, trail[i], rotation, cx, cy, scopeR, rangeNm)
@@ -580,14 +623,17 @@ private fun Scope(
 
         val maxPost = 26.dp.toPx()
         for ((ac, pos) in visible) {
-            val base = targetColor(ac)
+            val base = targetColor(ac, p)
 
             // Phosphor persistence: a contact flares as the sweep crosses it and decays behind it.
             val bearing = (Math.toDegrees(
                 kotlin.math.atan2((pos.x - cx).toDouble(), (cy - pos.y).toDouble()),
             ) + 360.0) % 360.0
             val since = (((sweepDeg - bearing) % 360.0) + 360.0) % 360.0 / 360.0
-            val flare = if (playing) (0.45 + 0.55 * (1.0 - since)).toFloat() else 1f
+            // Long-persistence phosphor fades exponentially: bright the instant the beam paints
+            // the contact, most of the way down a quarter turn later, never fully dark.
+            val flare = if (playing) (PHOSPHOR_FLOOR + (1.0 - PHOSPHOR_FLOOR) * exp(-since * PHOSPHOR_DECAY)).toFloat() else 1f
+            val track = smoothedTrack[ac.hex] ?: ac.trackDeg
             val tint = base.copy(alpha = (base.alpha * flare).coerceIn(0f, 1f))
 
             // Altitude post: a stalk toward the ground plane, giving the plan view some depth.
@@ -610,7 +656,7 @@ private fun Scope(
             // Lead vector: groundspeed/12 px, along the track, rotated with the picture.
             if (ac.groundSpeedKt > 5) {
                 val len = (ac.groundSpeedKt / 12.0).toFloat() * (density.density / 2f)
-                val rad = Math.toRadians(ac.trackDeg + rotation)
+                val rad = Math.toRadians(track + rotation)
                 drawLine(
                     tint.copy(alpha = 0.45f),
                     pos,
@@ -636,7 +682,7 @@ private fun Scope(
                 val span = half * 2.6f * iconScaleFor(ac.category)
                 translate(left = pos.x - span / 2f, top = pos.y - span / 2f) {
                     rotate(
-                        degrees = (ac.trackDeg + rotation).toFloat(),
+                        degrees = (track + rotation).toFloat(),
                         pivot = Offset(span / 2f, span / 2f),
                     ) {
                         with(icon) {
@@ -665,7 +711,7 @@ private fun Scope(
                 } else {
                     1f
                 }
-                drawCircle(Color.White, half * 1.9f * pulse, pos, style = Stroke(2.dp.toPx()))
+                drawCircle(p.textHi, half * 1.9f * pulse, pos, style = Stroke(2.dp.toPx()))
             }
 
             if (callsign != null && callsign.uppercase() in radar.transcribing) {
@@ -751,8 +797,8 @@ private fun iconScaleFor(category: String?): Float = when (category) {
     else -> 1.0f
 }
 
-private fun targetColor(ac: Aircraft): Color =
-    if (ac.category == "A7") Color(0xFFFFB300) else altitudeRamp(ac.altitudeFt)
+private fun targetColor(ac: Aircraft, p: FlightDeckPalette): Color =
+    if (ac.category == "A7") p.amber else altitudeRamp(ac.altitudeFt, light = p.light)
 
 @Composable
 private fun SelectedBlock(ac: Aircraft, onFollow: () -> Unit, onClose: () -> Unit) {
@@ -859,7 +905,7 @@ private fun DecodeStrip(caption: String?, plainEnglish: Boolean) {
             .fillMaxWidth()
             .padding(horizontal = FdDim.gutter, vertical = 6.dp)
             .clip(RoundedCornerShape(FdDim.radiusRow))
-            .background(Color(0xE60F0814))
+            .background(p.decodeBg)
             .padding(vertical = 10.dp),
     ) {
         Box(Modifier.width(4.dp).height(42.dp).background(p.magenta))
@@ -878,7 +924,16 @@ private fun DecodeStrip(caption: String?, plainEnglish: Boolean) {
     }
 }
 
-private const val SMOOTHING = 0.18
+/** Time constants for easing a contact onto its estimate: about 95% settled in three of these. */
+private const val POSITION_SETTLE_SEC = 0.09
+private const val TRACK_SETTLE_SEC = 0.6
+
+/** Degrees of afterglow behind the beam. */
+private const val SWEEP_TRAIL_DEG = 80f
+
+/** Phosphor: brightness never drops below the floor; the decay rate is per full turn. */
+private const val PHOSPHOR_FLOOR = 0.4
+private const val PHOSPHOR_DECAY = 5.0
 
 /**
  * Rotates a screen-space drag back into world axes, so panning follows the finger even when the

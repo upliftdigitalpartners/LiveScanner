@@ -50,6 +50,7 @@ import dev.fahim.livescanner.playback.EqPreset
 import dev.fahim.livescanner.playback.SpeechSegmenter
 import dev.fahim.livescanner.playback.SpeechSpan
 import dev.fahim.livescanner.playback.ScannerPlaybackService
+import dev.fahim.livescanner.ui.theme.ThemeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -295,8 +296,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val audio: StateFlow<AudioUiState> = _audio.asStateFlow()
 
     /** Read only by the app shell, so a theme swap is the one thing that redraws everything. */
-    private val _night = MutableStateFlow(prefs.nightMode)
-    val night: StateFlow<Boolean> = _night.asStateFlow()
+    private val _theme = MutableStateFlow(prefs.themeMode)
+    val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
     /** Straight off the DSP, which rate-limits its own publishing. Read only by the audio scope. */
     val signalLevel: StateFlow<Float> = dsp.level
@@ -1243,10 +1244,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _audio.update { it.copy(duckForNav = next) }
     }
 
-    fun toggleNight() {
-        val next = !_night.value
-        prefs.nightMode = next
-        _night.value = next
+    /** Dark → light → night → dark: one key steps through the panel's three treatments. */
+    fun cycleTheme() {
+        val next = when (_theme.value) {
+            ThemeMode.DARK -> ThemeMode.LIGHT
+            ThemeMode.LIGHT -> ThemeMode.NIGHT
+            ThemeMode.NIGHT -> ThemeMode.DARK
+        }
+        prefs.themeMode = next
+        _theme.value = next
     }
 
     private fun pushDspSettings() {

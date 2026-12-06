@@ -1,12 +1,14 @@
 package dev.fahim.livescanner.ui
 
 import android.Manifest
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.core.CubicBezierEasing
@@ -38,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.fahim.livescanner.ui.theme.FdDim
 import dev.fahim.livescanner.ui.theme.FlightDeck
 import dev.fahim.livescanner.ui.theme.LiveScannerTheme
+import dev.fahim.livescanner.ui.theme.ThemeMode
 
 /** The spec's screen-change curve: 450 ms on cubic-bezier(.4, 0, .2, 1). */
 private val ScreenChange = tween<Float>(
@@ -51,10 +54,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: MainViewModel = viewModel()
-            // Only `night` is read here. Reading the whole audio state at the root meant every
+            // Only the theme is read here. Reading the whole audio state at the root meant every
             // signal-level sample recomposed the entire app.
-            val night by vm.night.collectAsStateWithLifecycle()
-            LiveScannerTheme(night = night) {
+            val theme by vm.theme.collectAsStateWithLifecycle()
+            // Bar icons follow the panel, not the system: dark ink over the white theme, light
+            // over the other two, whatever the phone itself is set to.
+            LaunchedEffect(theme) {
+                val bars = if (theme == ThemeMode.LIGHT) {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            LiveScannerTheme(mode = theme) {
                 // The panel powers on like avionics: self test first, then the deck.
                 // Saveable, because folding or unfolding recreates the activity: with plain
                 // remember, every turn of the hinge replayed the whole boot sequence.

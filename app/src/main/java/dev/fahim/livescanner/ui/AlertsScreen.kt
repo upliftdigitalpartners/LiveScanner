@@ -53,7 +53,6 @@ import dev.fahim.livescanner.ui.theme.FdType
 import dev.fahim.livescanner.ui.theme.FlightDeck
 
 /** A disarmed rule keeps its glyph, but drained of hue — present, not watching. */
-private val GlyphDim = Color(0xFF3A4A5A)
 
 /**
  * The armed-watch list: every rule the transcriber is matching against, each on its own switched
@@ -132,7 +131,7 @@ private fun RuleCard(rule: AlertRule, onToggle: () -> Unit, onRemove: () -> Unit
             Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) {
                 PanelText(
                     text = glyphFor(rule.accent),
-                    color = if (rule.on) accentColor(rule.accent) else GlyphDim,
+                    color = if (rule.on) accentColor(rule.accent) else p.glyphOff,
                     size = FdType.screenTitle,
                     maxLines = 1,
                 )

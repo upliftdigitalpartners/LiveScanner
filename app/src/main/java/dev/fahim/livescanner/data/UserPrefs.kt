@@ -2,6 +2,7 @@ package dev.fahim.livescanner.data
 
 import android.content.Context
 import android.util.Log
+import dev.fahim.livescanner.ui.theme.ThemeMode
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 
@@ -109,9 +110,15 @@ class UserPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_DUCK, false)
         set(value) = prefs.edit().putBoolean(KEY_DUCK, value).apply()
 
-    var nightMode: Boolean
-        get() = prefs.getBoolean(KEY_NIGHT, false)
-        set(value) = prefs.edit().putBoolean(KEY_NIGHT, value).apply()
+    /**
+     * Panel theme by name. Installs from before the light theme only stored a night flag, so that
+     * flag still decides between dark and night until a theme is chosen.
+     */
+    var themeMode: ThemeMode
+        get() = prefs.getString(KEY_THEME, null)
+            ?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
+            ?: if (prefs.getBoolean(KEY_NIGHT, false)) ThemeMode.NIGHT else ThemeMode.DARK
+        set(value) = prefs.edit().putString(KEY_THEME, value.name).apply()
 
     fun loadRules(): List<AlertRule> = try {
         prefs.getString(KEY_RULES, null)
@@ -145,6 +152,7 @@ class UserPrefs(context: Context) {
         const val KEY_TRIM = "trim_silence"
         const val KEY_DUCK = "duck_for_nav"
         const val KEY_NIGHT = "night_mode"
+        const val KEY_THEME = "theme_mode"
         const val KEY_RULES = "alert_rules"
         const val TAG = "UserPrefs"
     }
