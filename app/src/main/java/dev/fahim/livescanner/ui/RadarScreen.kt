@@ -98,7 +98,7 @@ private class NorthEast(val north: Double, val east: Double)
  * lying about being live.
  */
 @Composable
-fun RadarScreen(vm: MainViewModel, onBack: () -> Unit) {
+fun RadarScreen(vm: MainViewModel, onBack: (() -> Unit)?) {
     val p = FlightDeck
     val radar by vm.radar.collectAsStateWithLifecycle()
     val playback by vm.playback.collectAsStateWithLifecycle()
