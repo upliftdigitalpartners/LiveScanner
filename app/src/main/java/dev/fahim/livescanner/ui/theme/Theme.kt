@@ -2,7 +2,6 @@ package dev.fahim.livescanner.ui.theme
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -19,7 +18,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 
 /** Design tokens for the current (day or night) treatment. */
 val LocalFlightDeck = staticCompositionLocalOf { DayPalette }
@@ -34,15 +32,7 @@ fun LiveScannerTheme(
     content: @Composable () -> Unit,
 ) {
     val palette = animatedPalette(paletteFor(mode))
-    // Corners ease between square and round alongside the colour fade; the typeface swaps at once,
-    // as there is no in-between of two fonts worth looking at.
-    val target = formFor(mode)
-    val fade = tween<Dp>(THEME_FADE_MS, easing = FastOutSlowInEasing)
-    val chip by animateDpAsState(target.radiusChip, fade, label = "chip")
-    val control by animateDpAsState(target.radiusControl, fade, label = "control")
-    val row by animateDpAsState(target.radiusRow, fade, label = "row")
-    val card by animateDpAsState(target.radiusCard, fade, label = "card")
-    val form = FlightDeckForm(target.uiFont, chip, control, row, card)
+    val form = GlassForm
 
     // Material 3 still backs a few stock components (dialogs, text fields, sliders); map the
     // tokens onto its scheme so nothing falls back to purple.
@@ -86,8 +76,8 @@ fun LiveScannerTheme(
         outlineVariant = palette.strokeDim,
     )
 
-    // Every stock Material style is re-pointed at the theme's word face (B612 Mono, or Manrope on
-    // the light panel) so dialogs and text fields match without each call site having to say so.
+    // Every stock Material style is re-pointed at Manrope so dialogs and text fields match the
+    // panel without each call site having to say so.
     val base = TextStyle(fontFamily = form.uiFont)
     val typography = Typography(
         displayLarge = base.copy(fontSize = FdType.ident),
