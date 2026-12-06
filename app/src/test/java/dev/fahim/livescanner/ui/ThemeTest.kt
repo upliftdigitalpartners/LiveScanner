@@ -66,9 +66,9 @@ class ThemeTest {
     }
 
     @Test
-    fun `only the light panel is rounded, and its keys are pills`() {
+    fun `dark and light are rounded with pill keys, night stays square`() {
         assertSame(GlassForm, formFor(ThemeMode.LIGHT))
-        assertSame(AvionicsForm, formFor(ThemeMode.DARK))
+        assertSame(GlassForm, formFor(ThemeMode.DARK))
         assertSame(AvionicsForm, formFor(ThemeMode.NIGHT))
         assertTrue(GlassForm.radiusCard > AvionicsForm.radiusCard)
         assertTrue(GlassForm.radiusControl.value >= 50f)

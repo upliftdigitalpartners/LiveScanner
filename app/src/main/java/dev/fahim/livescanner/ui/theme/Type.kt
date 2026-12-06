@@ -17,7 +17,7 @@ val B612Mono = FontFamily(
 )
 
 /**
- * Manrope — the light theme's voice for headings, labels and prose. Bundled as four static weights
+ * Manrope — the dark and light themes' voice for headings, labels and prose. Bundled as four static weights
  * cut from the variable font, so every API level renders the same glyphs. OFL; see
  * licenses/Manrope-OFL.txt. B612 Mono stays on everything that is data.
  */
@@ -72,7 +72,7 @@ object FdDim {
     val rowPadding = 13.dp      // 10px
     val controlPaddingV = 11.dp // 7-10px
 
-    // Radii follow the theme: square avionics on dark and night, rounded glass on light.
+    // Radii follow the theme: rounded glass on dark and light, square avionics at night.
     val radiusChip: Dp
         @Composable @ReadOnlyComposable get() = LocalFlightDeckForm.current.radiusChip
     val radiusControl: Dp

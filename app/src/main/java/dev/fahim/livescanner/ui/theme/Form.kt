@@ -8,8 +8,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The panel's shape language, as opposed to its colours: corner radii and the typeface for words.
- * Dark and night are square-cornered B612 avionics; light is the Tower Glass panel — round cards,
- * pill keys and Manrope.
+ * Dark and light share the Tower Glass form — round cards, pill keys and Manrope. Night stays
+ * square-cornered B612 avionics: it is the red-light instrument, and plain is the point there.
  */
 @Immutable
 data class FlightDeckForm(
@@ -45,6 +45,6 @@ val GlassForm = FlightDeckForm(
 )
 
 fun formFor(mode: ThemeMode): FlightDeckForm =
-    if (mode == ThemeMode.LIGHT) GlassForm else AvionicsForm
+    if (mode == ThemeMode.NIGHT) AvionicsForm else GlassForm
 
 val LocalFlightDeckForm = staticCompositionLocalOf { AvionicsForm }
